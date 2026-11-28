@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name           DLnSS Button 3.6 | BB
+// @name           DLnSS Button 3.7 | BB
 // @namespace      http://tampermonkey.net/
-// @version        3.6
-// @description    Download/SS+/Status-DL (Updated for new download gate)
+// @version        3.7
+// @description    Download/SS+/Status-DL (Updated for new design)
 // @author         MObyEX
 // @include        *://bearbit.*/viewno18sbx.php*
 // @include        *://bearbit.*/viewbrsb.php*
@@ -252,10 +252,8 @@
     }
 
     const isBrowsePage = window.location.pathname.includes('viewno18sbx.php') || window.location.pathname.includes('viewbrsb.php');
-
     if (isBrowsePage) {
         const actionContainers = document.querySelectorAll('.bb-file-actions');
-
         actionContainers.forEach(container => {
             const bookmarkBtn = container.querySelector('a[id^="bookmark-btn-"]');
             if (!bookmarkBtn) return;
@@ -263,7 +261,6 @@
             container.style = 'display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin-top: 5px; min-height: 26px;';
             container.innerHTML = '';
             container.appendChild(bookmarkBtn);
-
             const dlBtn = document.createElement('a');
             dlBtn.innerHTML = 'DL-Now';
             dlBtn.setAttribute('data-original-html', dlBtn.innerHTML);
@@ -278,13 +275,18 @@
             ssBtn.innerHTML = 'Screenshot';
             ssBtn.target = '_blank';
             ssBtn.style = 'display: inline-flex; align-items: center; justify-content: center; background: #487dee; border: 1px solid #487dee; border-radius: 20px; padding: 0 12px; color: #fff; text-decoration: none; font-size: 11px; font-weight: bold; margin-right: 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05); height: 26px; vertical-align: middle; box-sizing: border-box; line-height: 1;';
-
             const handleSSClick = (e) => {
                 const isLeftClick = e.button === 0 && !e.ctrlKey && !e.shiftKey && !e.metaKey;
                 if (!isLeftClick) return;
                 e.preventDefault();
                 if (ssBtn.href && ssBtn.href !== window.location.href) {
-                    showSSPopup(ssBtn.href);
+                    const isDirectImage = /\.(jpeg|jpg|gif|png|webp|bmp|svg)(\?.*)?$/i.test(ssBtn.href);
+
+                    if (isDirectImage) {
+                        showSSPopup(ssBtn.href);
+                    } else {
+                        window.open(ssBtn.href, '_blank');
+                    }
                 } else {
                     window.open(BB_BASE + "/details.php?id=" + torrentId, '_blank');
                 }
@@ -297,23 +299,30 @@
         });
     }
 
-    if (window.location.pathname.includes('details.php')) {
+        if (window.location.pathname.includes('details.php')) {
         const urlParams = new URLSearchParams(window.location.search);
         const torrentId = urlParams.get('id');
         if (torrentId && !window.location.search.includes('action=')) {
+
             const tdElements = document.querySelectorAll('td.rowhead');
             tdElements.forEach(td => {
                 if (td.innerText.trim() === "Download") {
-                    const container = document.createElement('div');
-                    container.style = 'text-align: right; margin-top: 5px; width: 100%;';
+                    td.querySelectorAll('a[data-original-html="DL-Now"]').forEach(el => el.remove());
+                    const downloadTd = td.nextElementSibling;
+                    if (!downloadTd) return;
+                    const flexDiv = downloadTd.querySelector('div[style*="display:flex"]');
+                    if (!flexDiv) return;
+                    if (flexDiv.querySelector('.dl-now-btn')) return;
                     const dlBtnDetail = document.createElement('a');
                     const text = 'DL-Now';
                     dlBtnDetail.innerHTML = text;
                     dlBtnDetail.setAttribute('data-original-html', text);
-                    dlBtnDetail.style = 'display: inline-flex; align-items: center; justify-content: center; background: #62ce89; border: 1px solid #62ce89; border-radius: 20px; padding: 0 12px; color: #fff; text-decoration: none; font-size: 11px; font-weight: bold; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05); height: 26px; vertical-align: middle; box-sizing: border-box; line-height: 1; white-space: nowrap;';
+                    dlBtnDetail.className = 'dl-now-btn';
+                    dlBtnDetail.style = 'display:inline-flex;align-items:center;gap:5px;background:#22c55e;border:1px solid #16a34a;color:#ffffff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:13px;line-height:1.2;box-shadow:0 2px 6px rgba(0,0,0,.12);cursor:pointer;';
+                    dlBtnDetail.onmouseover = () => { dlBtnDetail.style.background = '#16a34a'; dlBtnDetail.style.borderColor = '#15803d'; };
+                    dlBtnDetail.onmouseout = () => { dlBtnDetail.style.background = '#22c55e'; dlBtnDetail.style.borderColor = '#16a34a'; };
                     dlBtnDetail.onclick = (e) => { e.preventDefault(); processDownload(torrentId, dlBtnDetail, null, null); };
-                    container.appendChild(dlBtnDetail);
-                    td.appendChild(container);
+                    flexDiv.insertBefore(dlBtnDetail, flexDiv.firstChild);
                 }
             });
         }
